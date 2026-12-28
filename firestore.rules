@@ -31,9 +31,13 @@ service cloud.firestore {
       // Self sign-up may only create a 'pending' profile. Admins approve.
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.role == 'pending'
-        && request.resource.data.keys().hasOnly(['email', 'name', 'role', 'createdAt']);
+        && request.resource.data.keys().hasOnly(['email', 'name', 'role', 'createdAt'])
+        // The address shown to the admin must be the signed-in account's own address.
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100;
       allow update: if isAdmin()
-        || (signedIn() && request.auth.uid == uid && onlyChanges(['name']));
+        || (signedIn() && request.auth.uid == uid && onlyChanges(['name'])
+            && request.resource.data.name is string && request.resource.data.name.size() <= 100);
       allow delete: if isAdmin();
     }
 
