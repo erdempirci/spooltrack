@@ -106,7 +106,13 @@ npm run build
 npm run test:e2e         # gerçek tarayıcıda telefon ekranında uçtan uca test (Playwright)
                          # kurulu Chrome kullanmak için: CHROME_PATH=/path/to/chrome npm run test:e2e
 npm run templates        # şablonları ve test-data/ dosyalarını yeniden üretir (python3 + openpyxl)
+npm run test:firebase    # Firestore kuralları + gerçek FirebaseRepo, yerel Auth/Firestore emülatöründe (Java 21 gerekir)
+npm run demo-data        # demo-data/ içindeki uydurma demo Excel'lerini yeniden üretir
 ```
+
+`npm run test:firebase` hiçbir gerçek Firebase projesine bağlanmaz (`demo-spooltrack` proje kimliği yalnızca emülatörde çalışır). Kurallar için 19 test (giriş yapmamış, onay bekleyen, mühendis, admin) ve kayıt → onay → 4 Excel yükleme → sahada durum değiştirme → malzeme hesabı → tekrar yükleme akışını uçtan uca deneyen 1 test içerir.
+
+5 dakikalık demo: `demo-data/DEMO.md`. `e2e/demo.spec.ts` aynı akışı telefon ekranında çalıştırıp ekran görüntüleri ve video kaydeder (CI'da “ekran-goruntuleri-ve-demo-videosu” dosyası olarak indirilebilir).
 
 GitHub Actions (`.github/workflows/ci.yml`) her push'ta lint, birim testleri, derleme ve uçtan uca testi çalıştırır.
 
@@ -125,8 +131,8 @@ Uçtan uca test `test-data/` içindeki gerçek .xlsx dosyalarını arayüzden y�
 | Yerel kalıcılık (IndexedDB) | Çalışıyor, test edildi (sayfa yenileme) |
 | PWA (manifest, service worker, ikonlar) | Çalışıyor, tarayıcı testli. Gerçek telefonda “Ana ekrana ekle” henüz denenmedi. |
 | Açık/koyu tema, telefon kart / masaüstü tablo | Çalışıyor, ekran görüntüleriyle kontrol edildi |
-| Firebase Auth + Firestore backend | Kod yazıldı ve Firebase SDK'ya karşı tip kontrolünden geçiyor. **Gerçek Firebase projesine karşı çalıştırılmadı** (geliştirme ortamında Firestore emülatörü indirilemedi). İlk kurulumda giriş, kayıt, onay ve durum güncellemesi elle denenmeli. |
-| `firestore.rules` | Yazıldı, **emülatörde test edilmedi**. Yayından önce Rules Playground veya emülatörle denenmeli. |
+| Firebase Auth + Firestore backend | Auth + Firestore emülatöründe uçtan uca test edildi (kayıt, onay, yükleme, durum, malzeme, yetkiler). Gerçek Firebase projesinde henüz denenmedi. |
+| `firestore.rules` | Emülatörde 19 testle doğrulandı. |
 | Firebase Storage | Kullanılmıyor: Excel tarayıcıda okunur, dosyanın kendisi saklanmaz. |
 
 ## Bilinen sınırlamalar

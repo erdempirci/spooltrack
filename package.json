@@ -10,7 +10,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "templates": "python3 scripts/make_templates.py",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "test:firebase": "npx -y firebase-tools@14 emulators:exec --only auth,firestore --project demo-spooltrack \"npx vitest run --config rules-test/vitest.config.ts\"",
+    "demo-data": "python3 scripts/make_demo.py"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",
@@ -22,6 +24,7 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "^1.64.1",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",

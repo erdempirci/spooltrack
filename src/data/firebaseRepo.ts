@@ -11,6 +11,7 @@
 
 import { initializeApp, type FirebaseOptions } from 'firebase/app';
 import {
+  connectAuthEmulator,
   createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
@@ -21,10 +22,13 @@ import {
 } from 'firebase/auth';
 import {
   collection,
+  connectFirestoreEmulator,
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   initializeFirestore,
+  memoryLocalCache,
   onSnapshot,
   persistentLocalCache,
   persistentMultipleTabManager,
@@ -48,14 +52,22 @@ export class FirebaseRepo implements Repo {
   private auth: Auth;
   private db: Firestore;
 
-  constructor(config: FirebaseOptions) {
-    const app = initializeApp(config);
+  /**
+   * `emulator` is for tests only: connects to the local Auth + Firestore emulators
+   * (e.g. '127.0.0.1') with an in-memory cache, under a separate app name per user.
+   */
+  constructor(config: FirebaseOptions, emulator?: { host: string; appName: string }) {
+    const app = initializeApp(config, emulator?.appName);
     this.auth = getAuth(app);
     // Offline cache: status taps made without signal are queued and synced when back online.
     this.db = initializeFirestore(app, {
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      localCache: emulator ? memoryLocalCache() : persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
       ignoreUndefinedProperties: true,
     });
+    if (emulator) {
+      connectAuthEmulator(this.auth, `http://${emulator.host}:9099`, { disableWarnings: true });
+      connectFirestoreEmulator(this.db, emulator.host, 8080);
+    }
   }
 
   onAuth(cb: (user: AppUser | null) => void): Unsubscribe {
@@ -162,8 +174,21 @@ export class FirebaseRepo implements Repo {
 
   async commitImport(projectId: string, kind: ImportKind, preview: ImportPreview<{ id: string }>): Promise<number> {
     const col = COLLECTION[kind];
+    // The preview may have been computed from stale or still-loading data (e.g. the first
+    // snapshot came from an empty offline cache). Check the server: a "create" whose document
+    // already exists becomes a field update, so a spool status tapped in the field is never
+    // overwritten by an import (same guarantee as LocalRepo).
+    let existing = new Set<string>();
+    if (preview.create.length) {
+      const snap = await getDocsFromServer(collection(this.db, 'projects', projectId, col));
+      existing = new Set(snap.docs.map((d) => d.id));
+    }
     const writes: { id: string; data: Record<string, unknown>; merge: boolean }[] = [
-      ...preview.create.map((x) => ({ id: x.id, data: { ...x }, merge: false })),
+      ...preview.create.map((x) =>
+        existing.has(x.id)
+          ? { id: x.id, data: importUpdate(kind, x), merge: true }
+          : { id: x.id, data: { ...x }, merge: false },
+      ),
       ...preview.update.map((x) => ({ id: x.id, data: importUpdate(kind, x), merge: true })),
     ];
     // Note: large imports are split into several batches; a failure part-way leaves earlier
