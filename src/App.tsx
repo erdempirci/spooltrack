@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRepo } from './data';
+import { loadDemoProject } from './data/demo';
 import { friendlyError, type AppUser, type Repo } from './data/repo';
 import type { Project, ProjectData } from './domain/types';
 import { Account, Login, Pending, type Theme } from './ui/Account';
@@ -22,6 +23,7 @@ export default function App() {
   const [page, setPage] = useStored<Page>('spooltrack.page', 'production');
   const [theme, setTheme] = useStored<Theme>('spooltrack.theme', 'system');
   const [toast, setToast] = useState<{ msg: string; error: boolean } | null>(null);
+  const [demoBusy, setDemoBusy] = useState(false);
   const toastTimer = useRef<number | undefined>(undefined);
 
   const notify = (msg: string, error = false) => {
@@ -88,6 +90,21 @@ export default function App() {
   const projectData = data && project && data.id === project.id ? data.data : null;
   const needsProject = current === 'production' || current === 'materials' || current === 'reports';
 
+  async function loadDemo() {
+    if (!repo) return;
+    setDemoBusy(true);
+    try {
+      const p = await loadDemoProject(repo, projects ?? []);
+      setProjectId(p.id);
+      setPage('production');
+      notify(`"${p.name}" demo projesi yüklendi.`);
+    } catch (e) {
+      notify(`Demo proje yüklenemedi: ${friendlyError(e)}`, true);
+    } finally {
+      setDemoBusy(false);
+    }
+  }
+
   return (
     <div className="app">
       <Header repo={repo} />
@@ -97,8 +114,16 @@ export default function App() {
           : projects.length === 0 ? (
             <div className="card empty">
               <p>Henüz proje yok.</p>
-              {isAdmin ? <button className="btn primary" style={{ marginTop: 12 }} onClick={() => setPage('upload')}>Veri Yükleme'den proje oluştur</button>
-                : <p className="small">Yöneticinin proje oluşturması gerekiyor.</p>}
+              {isAdmin ? (
+                <div className="row" style={{ marginTop: 12, justifyContent: 'center' }}>
+                  <button className="btn primary" onClick={() => setPage('upload')}>Proje oluştur</button>
+                  {repo.mode === 'local' && (
+                    <button className="btn" onClick={loadDemo} disabled={demoBusy} data-testid="load-demo">
+                      {demoBusy ? 'Demo yükleniyor…' : 'Demo projeyi yükle'}
+                    </button>
+                  )}
+                </div>
+              ) : <p className="small">Yöneticinin proje oluşturması gerekiyor.</p>}
             </div>
           ) : (
             <label className="field">
@@ -116,7 +141,7 @@ export default function App() {
         {current === 'materials' && project && projectData && <Materials key={project.id} project={project} data={projectData} />}
         {current === 'reports' && isAdmin && project && projectData && <Reports project={project} data={projectData} />}
         {current === 'upload' && isAdmin && (
-          <Upload repo={repo} projects={projects ?? []} project={project} data={projectData} onSelectProject={setProjectId} notify={notify} />
+          <Upload repo={repo} projects={projects ?? []} project={project} data={projectData} onSelectProject={setProjectId} notify={notify} onLoadDemo={loadDemo} demoBusy={demoBusy} />
         )}
         {current === 'account' && <Account repo={repo} user={user} theme={theme} setTheme={setTheme} notify={notify} />}
       </main>

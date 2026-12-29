@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { findDemoProject } from '../data/demo';
 import type { Repo } from '../data/repo';
 import { friendlyError } from '../data/repo';
 import { readSheet, readWorkbook, type ParsedSheet } from '../domain/excel';
@@ -28,6 +29,8 @@ interface Props {
   data: ProjectData | null;
   onSelectProject: (id: string) => void;
   notify: (msg: string, error?: boolean) => void;
+  onLoadDemo?: () => void;
+  demoBusy?: boolean;
 }
 
 interface StepDef {
@@ -48,7 +51,7 @@ const STEPS: StepDef[] = [
 
 type AnyPreview = ImportPreview<Isometric> | ImportPreview<Spool> | ImportPreview<Material> | ImportPreview<SpoolMaterial>;
 
-export function Upload({ repo, projects, project, data, onSelectProject, notify }: Props) {
+export function Upload({ repo, projects, project, data, onSelectProject, notify, onLoadDemo, demoBusy }: Props) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -78,6 +81,14 @@ export function Upload({ repo, projects, project, data, onSelectProject, notify 
           <button className="btn primary" disabled={busy || !name.trim()}>Projeyi oluştur</button>
         </form>
         {error && <div className="alert error">{error}</div>}
+        {repo.mode === 'local' && onLoadDemo && !findDemoProject(projects) && (
+          <div className="row">
+            <button type="button" className="btn" onClick={onLoadDemo} disabled={demoBusy} data-testid="upload-load-demo">
+              {demoBusy ? 'Demo yükleniyor…' : 'Demo projeyi yükle'}
+            </button>
+            <span className="small muted grow">Uydurma verili DEMO YAT D-42 projesi: 14 izometri, 36 spool, 12 malzeme.</span>
+          </div>
+        )}
         {projects.length > 0 && (
           <label className="field">
             Yükleme yapılacak proje
