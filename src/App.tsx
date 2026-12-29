@@ -90,13 +90,13 @@ export default function App() {
   const projectData = data && project && data.id === project.id ? data.data : null;
   const needsProject = current === 'production' || current === 'materials' || current === 'reports';
 
-  async function loadDemo() {
+  async function loadDemo(goToProduction = true) {
     if (!repo) return;
     setDemoBusy(true);
     try {
       const p = await loadDemoProject(repo, projects ?? []);
       setProjectId(p.id);
-      setPage('production');
+      if (goToProduction) setPage('production');
       notify(`"${p.name}" demo projesi yüklendi.`);
     } catch (e) {
       notify(`Demo proje yüklenemedi: ${friendlyError(e)}`, true);
@@ -109,7 +109,8 @@ export default function App() {
     <div className="app">
       <Header repo={repo} />
       <main className="stack">
-        {needsProject && (
+        {needsProject && demoBusy && <p className="empty" data-testid="demo-loading">Demo proje yükleniyor…</p>}
+        {needsProject && !demoBusy && (
           projects === null ? <p className="empty">Projeler yükleniyor…</p>
           : projects.length === 0 ? (
             <div className="card empty">
@@ -118,7 +119,7 @@ export default function App() {
                 <div className="row" style={{ marginTop: 12, justifyContent: 'center' }}>
                   <button className="btn primary" onClick={() => setPage('upload')}>Proje oluştur</button>
                   {repo.mode === 'local' && (
-                    <button className="btn" onClick={loadDemo} disabled={demoBusy} data-testid="load-demo">
+                    <button className="btn" onClick={() => loadDemo()} disabled={demoBusy} data-testid="load-demo">
                       {demoBusy ? 'Demo yükleniyor…' : 'Demo projeyi yükle'}
                     </button>
                   )}
@@ -134,14 +135,14 @@ export default function App() {
             </label>
           )
         )}
-        {needsProject && project && !projectData && projects?.length ? <p className="empty">Proje verisi yükleniyor…</p> : null}
-        {current === 'production' && project && projectData && (
+        {needsProject && !demoBusy && project && !projectData && projects?.length ? <p className="empty">Proje verisi yükleniyor…</p> : null}
+        {current === 'production' && !demoBusy && project && projectData && (
           <Production key={project.id} repo={repo} user={user} project={project} data={projectData} notify={notify} />
         )}
-        {current === 'materials' && project && projectData && <Materials key={project.id} project={project} data={projectData} />}
-        {current === 'reports' && isAdmin && project && projectData && <Reports project={project} data={projectData} />}
+        {current === 'materials' && !demoBusy && project && projectData && <Materials key={project.id} project={project} data={projectData} />}
+        {current === 'reports' && !demoBusy && isAdmin && project && projectData && <Reports project={project} data={projectData} />}
         {current === 'upload' && isAdmin && (
-          <Upload repo={repo} projects={projects ?? []} project={project} data={projectData} onSelectProject={setProjectId} notify={notify} onLoadDemo={loadDemo} demoBusy={demoBusy} />
+          <Upload repo={repo} projects={projects ?? []} project={project} data={projectData} onSelectProject={setProjectId} notify={notify} onLoadDemo={() => loadDemo(false)} demoBusy={demoBusy} />
         )}
         {current === 'account' && <Account repo={repo} user={user} theme={theme} setTheme={setTheme} notify={notify} />}
       </main>

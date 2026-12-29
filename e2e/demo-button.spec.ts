@@ -10,6 +10,8 @@ test('boş ekrandan tek dokunuşla demo proje', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Proje oluştur', exact: true })).toBeVisible();
 
   await page.getByTestId('load-demo').click();
+  await expect(page.locator('.toast')).toContainText('"DEMO YAT D-42" demo projesi yüklendi.');
+  await expect(page.getByTestId('demo-loading')).toHaveCount(0);
   await expect(page.getByTestId('sel-project')).toHaveValue(/.+/);
   await expect(page.getByTestId('sel-project').locator('option:checked')).toHaveText('DEMO YAT D-42');
 
