@@ -1,10 +1,56 @@
-# SpoolTrack v0.8 — Mobil MVP
+<div align="center">
+
+# SpoolTrack
+
+**Mobile isometric, spool and material tracking for shipyard and yacht projects** · Tersane ve yat projelerinde izometri, spool üretimi ve malzeme takibi
+
+[Live demo / Canlı](https://spooltrack-coral.vercel.app) · [English](#english) · [Türkçe](#türkçe)
+
+</div>
+
+---
+
+## English
+
+### About
+SpoolTrack tracks isometric drawings, spool fabrication and materials on shipyard and yacht projects from a phone. Admins upload Excel lists; production engineers update spool status on site with one tap; ISO progress and material needs are calculated automatically.
+
+### Features
+- **Excel import with preview:** projects, isometrics, spools, total material list and spool material lists. Nothing is saved before preview; missing columns, invalid rows, duplicates and unmatched items are listed with Excel row numbers. Downloadable templates for each step.
+- **Shipyard report import:** reads `GENERAL_REPORTS` files (Spool List / Material List) directly, with per-spool revision, zone and block.
+- **Production screen:** Project → Zone/Block → System, three large status buttons per spool, filters and search; ISO status and progress are calculated, never edited by hand.
+- **Material screen:** total need, used, reserved, remaining, stock and shortfall, filters, Excel export, and pipe weight for metal pipes (tables from [CalebBell/fluids](https://github.com/CalebBell/fluids)).
+- **Reports:** project, zone/block, system, ISO progress and purchase shortfall in one Excel file.
+- **Roles:** pending, engineer, admin, enforced in `firestore.rules`.
+- **PWA and offline:** install to home screen; status changes made offline sync later.
+- **Local mode:** without Firebase settings, data is kept in the browser's IndexedDB.
+
+### Tech stack
+React, TypeScript, Vite, PWA, SheetJS, Firebase Authentication + Cloud Firestore, Vitest, Playwright. UI based on IBM Carbon via [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md).
+
+### Getting started
+```bash
+npm install
+npm run dev          # http://localhost:5173 (local mode)
+npm test
+npm run test:e2e
+```
+Node.js 20+. Firebase setup, business rules, tests and known limitations are documented in detail in the Turkish section below. A 5-minute demo is in `demo-data/DEMO.md`.
+
+---
+
+## Türkçe
+
+### Özet
+Tersane ve yat projelerinde izometri, spool üretimi ve malzeme takibini telefondan yapan uygulama. Admin Excel listelerini yükler, üretim mühendisi sahada spool durumunu tek dokunuşla günceller, ISO ilerlemesi ve malzeme ihtiyacı kendiliğinden hesaplanır. Ayrıntılı belge aşağıdadır.
+
+### Ayrıntılı belge
 
 Tersane ve yat projelerinde izometri, spool üretimi ve malzeme takibi. React + TypeScript + Vite, PWA (telefona ana ekrandan eklenir), SheetJS ile Excel içe aktarma, Firebase Authentication + Cloud Firestore ile çok kullanıcılı kullanım.
 
 `legacy/streamlit-v0.6/` klasöründe devralınan Streamlit/SQLite prototipi değiştirilmeden duruyor. Normalizasyon kuralları ve ISO durum mantığı oradan alınıp spesifikasyona göre düzeltildi (bkz. “v0.6'dan farklar”).
 
-## Hızlı başlangıç (yerel mod)
+#### Hızlı başlangıç (yerel mod)
 
 Node.js 20+ gerekir.
 
@@ -15,7 +61,7 @@ npm run dev          # http://localhost:5173 — aynı Wi-Fi'deki telefondan da 
 
 Firebase ayarı yoksa uygulama **Yerel mod**da çalışır: veriler tarayıcının IndexedDB'sinde saklanır, sayfa yenilense de kaybolmaz, ama yalnızca o cihazdadır. Hesap ekranından “Admin” ve “Üretim Mühendisi” görünümleri arasında geçilebilir. Gerçek çok kullanıcılı kullanım için Firebase kurun.
 
-## Firebase kurulumu (çok kullanıcılı)
+#### Firebase kurulumu (çok kullanıcılı)
 
 1. [Firebase console](https://console.firebase.google.com) → yeni proje.
 2. **Authentication → Sign-in method → Email/Password**'ü açın.
@@ -35,7 +81,7 @@ Roller: `pending` (erişim yok) · `engineer` (proje/konum/sistem seçer, spool 
 
 Firestore çevrimdışı önbelleği açıktır: sinyal olmayan yerde yapılan durum değişiklikleri bağlantı gelince gönderilir.
 
-## Kullanım
+#### Kullanım
 
 **Admin → Veri Yükleme** (sırayla):
 1. Proje oluştur
@@ -51,7 +97,7 @@ Her adımda “Şablon” butonu doğru başlıklı Excel'i indirir. Dosya seçi
 
 **Raporlar** (admin): proje, Zone/Block, sistem, ISO ilerlemesi, eksik satın alma; tümü tek Excel dosyasında (biten/üretimdeki/başlamayan spool listeleri dahil).
 
-## Tersane raporu (GENERAL_REPORTS) yükleme
+#### Tersane raporu (GENERAL_REPORTS) yükleme
 
 **Veri Yükleme → 2. Tersane raporu** adımı, “Spool List” ve “Material List” sayfaları olan rapor dosyasını (ör. `NB012-ZC1-GENERAL_REPORTS.xlsx`) dönüştürmeden okur. Sayfa adları değil sütun başlıkları aranır; başlık satırı üstteki başlık bloğundan (HULL NO, DATE, REVISION NO) sonra otomatik bulunur.
 
@@ -77,7 +123,7 @@ REAL_FILE=/yol/NB012-ZC1-GENERAL_REPORTS.xlsx npx vitest run src/domain/real-fil
 REAL_FILE=/yol/NB012-ZC1-GENERAL_REPORTS.xlsx npm run test:e2e
 ```
 
-## İş kuralları
+#### İş kuralları
 
 | Konu | Kural |
 |---|---|
@@ -94,11 +140,11 @@ REAL_FILE=/yol/NB012-ZC1-GENERAL_REPORTS.xlsx npm run test:e2e
 | Filtreli malzeme raporu | Sistem veya Zone/Block filtresi açıkken “toplam ihtiyaç” o kapsamdaki spool malzeme listelerinin toplamıdır. Depo stoğu proje geneli olduğundan stok ve eksik satın alma yalnızca filtresiz görünümde gösterilir. |
 | Spool listeleri > toplam | Spool malzeme toplamı toplam listedeki ihtiyacı aşarsa yükleme önizlemesinde ve raporda ⚠ uyarısı. |
 
-## Tasarım
+#### Tasarım
 
 Arayüz IBM Carbon tasarım sistemine dayanır ([VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md) → `ibm/DESIGN.md`) ve Malzeme Robotu ile aynı görsel dili paylaşır: IBM Plex Sans/Mono (paketle gelir, çevrimdışı çalışır), kare köşeler, gölgesiz ince çizgili kutular, tek vurgu rengi IBM Blue, açık g10 / koyu g100 tema. Durum renkleri Carbon destek renkleridir.
 
-## Testler
+#### Testler
 
 ```bash
 npm test                 # 34 birim/entegrasyon testi (Vitest)
@@ -118,7 +164,7 @@ GitHub Actions (`.github/workflows/ci.yml`) her push'ta lint, birim testleri, de
 
 Uçtan uca test `test-data/` içindeki gerçek .xlsx dosyalarını arayüzden yükler (kasıtlı hatalı satırlar dahil), 390×844 telefon ekranında durumları dokunarak değiştirir, ISO ve malzeme sonuçlarını, Excel dışa aktarımını, sayfa yenilemeden sonra kalıcılığı, mühendis görünümünü ve PWA manifest/service worker'ı doğrular.
 
-## Durum
+#### Durum
 
 | Özellik | Durum |
 |---|---|
@@ -135,7 +181,7 @@ Uçtan uca test `test-data/` içindeki gerçek .xlsx dosyalarını arayüzden y�
 | `firestore.rules` | Emülatörde 19 testle doğrulandı. |
 | Firebase Storage | Kullanılmıyor: Excel tarayıcıda okunur, dosyanın kendisi saklanmaz. |
 
-## Bilinen sınırlamalar
+#### Bilinen sınırlamalar
 
 - **SheetJS sürümü:** derleme ortamında SheetJS CDN'i erişilemediği için npm'deki `xlsx@0.18.5` kullanıldı (bilinen güvenlik açıkları var: CVE-2023-30533, CVE-2024-22363; yalnızca admin'in yüklediği dosyaları etkiler). Yayından önce düzeltilmiş sürüme geçin (API aynı):
   ```bash
@@ -146,7 +192,7 @@ Uçtan uca test `test-data/` içindeki gerçek .xlsx dosyalarını arayüzden y�
 - Hatalı yüklenmiş veriyi düzeltme/silme ekranı yok (spesifikasyondaki “verileri düzeltme”). Şimdilik düzeltme Excel ile yeniden yüklemeyle (malzeme/miktar) veya Firebase console'dan yapılır.
 - Kullanıcı hesabı kişinin kendisi tarafından açılır, admin onaylar; admin'in doğrudan hesap oluşturması yok.
 
-## v0.6'dan farklar (tespit edilen hatalar)
+#### v0.6'dan farklar (tespit edilen hatalar)
 
 v0.6 çalışıyor (Streamlit açılıyor) ama spesifikasyona göre şu sorunlar vardı, hepsi v0.7'de giderildi:
 - Bilinmeyen `konum_turu` (`Deck`, boş) sessizce **Zone** yapılıyordu.
